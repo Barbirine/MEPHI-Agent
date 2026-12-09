@@ -9,6 +9,7 @@ def test_app_initial_render(monkeypatch):
     assert app.text_area[0].label == 'Ваш вопрос'
 
 def test_app_missing_key_reports_error(monkeypatch):
+    monkeypatch.setenv('RAG_PROVIDER','gigachat')
     monkeypatch.setenv('GIGACHAT_CREDENTIALS','')
     app = AppTest.from_file(str(ROOT/'app.py')).run()
     app.text_area[0].set_value('Что такое lum?')
@@ -33,6 +34,7 @@ def test_upload_index_question_flow_with_mock_http(tmp_path, monkeypatch):
         def getvalue(self):
             return content
     monkeypatch.setattr(st,'file_uploader',lambda *args, **kwargs: [Upload()])
+    monkeypatch.setenv('RAG_PROVIDER','gigachat')
     monkeypatch.setenv('GIGACHAT_CREDENTIALS', '')
     monkeypatch.setenv('PDF_DIR',str(tmp_path/'pdfs'))
     monkeypatch.setenv('INDEX_PATH',str(tmp_path/'index.sqlite'))
