@@ -37,7 +37,7 @@ class GigaChatGenerator:
         if reason == 'length':
             raise GigaChatError('Ответ обрезан лимитом токенов. Уточните вопрос.')
         if reason in {'blacklist', 'content_filter', 'error'}:
-            raise GigaChatError('GigaChat не смог сформировать ответ на этот запрос.')
+            raise GigaChatError('Модель не смогла сформировать ответ на этот запрос.')
         if not isinstance(text, str) or not text.strip():
             raise GigaChatError('Модель вернула пустой ответ.')
         return text

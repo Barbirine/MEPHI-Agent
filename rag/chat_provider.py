@@ -9,24 +9,35 @@ import httpx
 class ChatProvider:
     def __init__(self, provider, role):
         self.name = provider
-        if provider not in {'ollama', 'deepseek'}:
-            raise ValueError(f'Неизвестный провайдер: {provider}')
-        self.local = provider == 'ollama'
-        self.model = os.getenv(f'{role}_MODEL') or (None if self.local else 'deepseek-flash')
-        if not self.model:
-            raise ValueError(f'Укажите {role}_MODEL для выбранного провайдера')
-        self.url = ('http://127.0.0.1:11434/v1' if self.local
-                    else 'https://api.deepseek.com')
         self.headers = {}
-        if not self.local:
-            key = os.getenv('DEEPSEEK_API_KEY', '').strip()
-            if not key:
-                raise ValueError('Для DeepSeek укажите DEEPSEEK_API_KEY в .env')
-            self.headers['Authorization'] = f'Bearer {key}'
+        self.model = os.getenv(f'{role}_MODEL', '').strip()
+        if provider == 'ollama':
+            self.url = 'http://127.0.0.1:11434/v1'
+            if not self.model:
+                raise ValueError(f'Укажите {role}_MODEL для выбранного провайдера')
+            return
+        if provider == 'deepseek':
+            self.url = 'https://api.deepseek.com'
+            self.model = self.model or 'deepseek-flash'
+            key_variable = 'DEEPSEEK_API_KEY'
+        elif provider == 'yandex':
+            self.url = 'https://ai.api.cloud.yandex.net/v1'
+            folder = os.getenv('YANDEX_FOLDER_ID', '').strip()
+            if not folder:
+                raise ValueError('Укажите YANDEX_FOLDER_ID в .env')
+            self.headers['OpenAI-Project'] = folder
+            self.model = f"gpt://{folder}/{self.model or 'qwen3.6-35b-a3b'}"
+            key_variable = 'YANDEX_API_KEY'
+        else:
+            raise ValueError(f'Неизвестный провайдер: {provider}')
+        key = os.getenv(key_variable, '').strip()
+        if not key:
+            raise ValueError(f'Укажите {key_variable} в .env')
+        self.headers['Authorization'] = f'Bearer {key}'
 
     def post(self, path, payload):
         body = dict(payload, model=self.model, temperature=0)
-        if not self.local:
+        if self.name == 'deepseek':
             body['thinking'] = {'type': 'disabled'}
         response = httpx.post(f'{self.url}/{path}', json=body,
                               headers=self.headers, timeout=180)
