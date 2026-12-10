@@ -1,3 +1,4 @@
+import os
 import logging
 import streamlit as st
 from config import Settings
@@ -7,13 +8,15 @@ from rag.vector_store import VectorStore
 
 st.set_page_config(page_title='MIFI-Agent', page_icon='📚')
 st.title('📚 MIFI-Agent')
-st.caption('Вопросы по вашим PDF · GigaChat · источники с номерами страниц')
+
 try:
     settings = Settings.load()
 except ValueError as exc:
     st.error(str(exc))
     st.stop()
-if not settings.credentials:
+provider = os.getenv('RAG_PROVIDER', 'gigachat')
+st.caption(f'Вопросы по вашим PDF · {provider} · источники с номерами страниц')
+if provider == 'gigachat' and not settings.credentials:
     st.info('Добавьте Authorization key в GIGACHAT_CREDENTIALS в файле .env. '
             'Загрузка и индексация PDF работают без ключа. Ключ нужен для ответов.')
 with st.sidebar:
@@ -34,8 +37,7 @@ with st.sidebar:
                     st.error(f'{uploaded.name}: {exc}')
             st.info('Для поиска по сохранённым файлам нажмите «Индексировать PDF».')
     st.caption('Индексация и поиск выполняются локально. '
-               'ответы отправляют вопрос и найденные фрагменты в GigaChat. '
-               'Это расходует токены API по вашему тарифу.')
+               f'Вопрос и найденные фрагменты получает модель {provider}.')
     if st.button('Индексировать PDF', help='Пересоздаёт индекс на этом компьютере.'):
         try:
             with st.spinner('Индексируем PDF локально…'):

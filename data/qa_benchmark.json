@@ -1,0 +1,206 @@
+[
+  {
+    "question": "Что такое lum в искусственном документе?",
+    "expected_answer": "Вымышленная единица накопленного света.",
+    "expected_document": [
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      1
+    ],
+    "expected_context": [
+      "A lum is a fictional unit of stored light."
+    ],
+    "question_type": "definition",
+    "reference_facts": [
+      "Lum — вымышленная единица накопленного света."
+    ]
+  },
+  {
+    "question": "Как вычисляется накопленный свет Q?",
+    "expected_answer": "Q = n * q, где n — число ячеек, q — свет в каждой ячейке.",
+    "expected_document": [
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      2
+    ],
+    "expected_context": [
+      "Stored light is Q = n * q. Here n is the number of cells and q is light per cell."
+    ],
+    "question_type": "formula",
+    "reference_facts": [
+      "Q = n*q.",
+      "n обозначает число ячеек.",
+      "q обозначает свет на ячейку."
+    ]
+  },
+  {
+    "question": "Объясни теорему одинаковых ячеек и её доказательство.",
+    "expected_answer": "n одинаковых ячеек по q lum хранят n*q lum: нужно сложить q ровно n раз.",
+    "expected_document": [
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      3
+    ],
+    "expected_context": [
+      "Equal-cell theorem: if every cell stores q lums, n cells store n*q lums. Proof: add q exactly n times."
+    ],
+    "question_type": "theorem",
+    "reference_facts": [
+      "Если каждая из n ячеек содержит q lum, вместе они хранят n*q lum.",
+      "Доказательство складывает q ровно n раз."
+    ]
+  },
+  {
+    "question": "Какой будет формула Q для демонстрационного устройства при неизвестном q?",
+    "expected_answer": "Из Q=n*q и n=3 следует Q=3*q.",
+    "expected_document": [
+      "synthetic_a.pdf",
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      2,
+      4
+    ],
+    "expected_context": [
+      "Stored light is Q = n * q.",
+      "The demonstration device has n = 3 cells."
+    ],
+    "question_type": "multi_fragment",
+    "reference_facts": [
+      "Q=n*q.",
+      "У устройства три ячейки.",
+      "Для этого устройства Q=3*q."
+    ]
+  },
+  {
+    "question": "Сколько lum хранит демонстрационное устройство по документам A и B?",
+    "expected_answer": "В устройстве 3 ячейки, каждая хранит по 4 lum. Поэтому Q = 3 × 4 = 12 lum.",
+    "expected_document": [
+      "synthetic_a.pdf",
+      "synthetic_a.pdf",
+      "synthetic_b.pdf"
+    ],
+    "expected_page": [
+      2,
+      4,
+      1
+    ],
+    "expected_context": [
+      "Stored light is Q = n * q.",
+      "The demonstration device has n = 3 cells.",
+      "In the demonstration device each cell stores q = 4 lums."
+    ],
+    "question_type": "multi_document",
+    "reference_facts": [
+      "В устройстве три ячейки.",
+      "Каждая ячейка устройства хранит 4 lum.",
+      "Вместе ячейки устройства хранят 12 lum."
+    ]
+  },
+  {
+    "question": "Какова масса демонстрационного устройства?",
+    "expected_answer": "В базе недостаточно информации для ответа.",
+    "expected_document": [],
+    "expected_page": [],
+    "expected_context": [],
+    "question_type": "unanswerable",
+    "reference_facts": []
+  },
+  {
+    "question": "How many cells does the demonstration device have?",
+    "expected_answer": "Три ячейки.",
+    "reference_facts": [
+      "У устройства три ячейки."
+    ],
+    "expected_document": [
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      4
+    ],
+    "expected_context": [
+      "The demonstration device has n = 3 cells."
+    ],
+    "question_type": "definition"
+  },
+  {
+    "question": "What does q mean in the stored light formula?",
+    "expected_answer": "Свет в одной ячейке.",
+    "reference_facts": [
+      "q — количество света на ячейку."
+    ],
+    "expected_document": [
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      2
+    ],
+    "expected_context": [
+      "Stored light is Q = n * q. Here n is the number of cells and q is light per cell."
+    ],
+    "question_type": "formula"
+  },
+  {
+    "question": "Does the demonstration device store 4 lums total, or 4 lums per cell?",
+    "expected_answer": "4 lum на ячейку, всего 12 lum.",
+    "reference_facts": [
+      "В одной ячейке 4 lum.",
+      "Во всём устройстве 12 lum."
+    ],
+    "expected_document": [
+      "synthetic_b.pdf",
+      "synthetic_a.pdf",
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      1,
+      4,
+      2
+    ],
+    "expected_context": [
+      "In the demonstration device each cell stores q = 4 lums.",
+      "The demonstration device has n = 3 cells.",
+      "Stored light is Q = n * q. Here n is the number of cells and q is light per cell."
+    ],
+    "question_type": "multi_document"
+  },
+  {
+    "question": "Why does the equal-cell theorem require equal amounts?",
+    "expected_answer": "В доказательстве суммируются n одинаковых слагаемых q.",
+    "reference_facts": [
+      "Каждая ячейка даёт одинаковое слагаемое q.",
+      "Слагаемое q складывается n раз."
+    ],
+    "expected_document": [
+      "synthetic_a.pdf"
+    ],
+    "expected_page": [
+      3
+    ],
+    "expected_context": [
+      "Equal-cell theorem: if every cell stores q lums, n cells store n*q lums. Proof: add q exactly n times."
+    ],
+    "question_type": "theorem"
+  },
+  {
+    "question": "What is the maximum safe stored light per cell?",
+    "expected_answer": "В базе недостаточно информации для ответа.",
+    "reference_facts": [],
+    "expected_document": [],
+    "expected_page": [],
+    "expected_context": [],
+    "question_type": "unanswerable"
+  },
+  {
+    "question": "По какой цене продают demonstration device с тремя cells?",
+    "expected_answer": "В базе недостаточно информации для ответа.",
+    "reference_facts": [],
+    "expected_document": [],
+    "expected_page": [],
+    "expected_context": [],
+    "question_type": "unanswerable"
+  }
+]
