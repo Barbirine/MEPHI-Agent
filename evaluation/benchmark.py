@@ -194,7 +194,10 @@ def run_benchmark(dataset, folder, pdf_dir=None):
     if not provider:
         raise ValueError('Для замеров укажите JUDGE_PROVIDER')
     judge = ChatProvider(provider, 'JUDGE')
-    planner = ChatProvider(os.getenv('PLANNER_PROVIDER', judge.name), 'PLANNER')
+    planner_provider = os.getenv('PLANNER_PROVIDER', '').strip()
+    if not planner_provider and provider == 'yandex':
+        raise ValueError('Для парного бенчмарка задайте PLANNER_PROVIDER отдельно от судьи Yandex')
+    planner = ChatProvider(planner_provider or judge.name, 'PLANNER')
     folder.mkdir(parents=True, exist_ok=False)
     if pdf_dir is None:
         from scripts.make_demo import create_demo

@@ -20,7 +20,7 @@ class ChatProvider:
             self.url = 'https://api.deepseek.com'
             self.model = self.model or 'deepseek-flash'
             key_variable = 'DEEPSEEK_API_KEY'
-        elif provider == 'yandex':
+        elif provider == 'yandex' and role == 'JUDGE':
             self.url = 'https://ai.api.cloud.yandex.net/v1'
             folder = os.getenv('YANDEX_FOLDER_ID', '').strip()
             if not folder:

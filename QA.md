@@ -15,7 +15,7 @@ result = agent.evaluate(answer, reference, pages)
 
 В `reference` нужны ключи `question`, `expected_answer` и `reference_facts`. В `pages` ключом служит пара из имени документа и номера физической страницы с единицы. В результате `scores` содержит четыре метрики, `judgments` — основания оценок, `citations` — проверки ссылок, `errors` — ошибки отдельных проверок. Неопределённая метрика имеет значение `None`.
 
-Для запуска через Яндекс заполните `YANDEX_API_KEY` и `YANDEX_FOLDER_ID` в локальном `.env`. В `.env.example` задан провайдер `yandex` для генератора, планировщика и оценщика. Все три роли по умолчанию используют Qwen3.6 35B. Имена моделей можно задать отдельно через `RAG_MODEL`, `PLANNER_MODEL` и `JUDGE_MODEL`. [Как создать ключ](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/get-api-key).
+Для оценщика Yandex AI Studio задайте `JUDGE_PROVIDER=yandex`, `YANDEX_API_KEY` и `YANDEX_FOLDER_ID` в локальном `.env`. Модель судьи можно указать через `JUDGE_MODEL`. Для парного бенчмарка с таким судьёй задайте отдельно `PLANNER_PROVIDER` и при необходимости `PLANNER_MODEL`. Генератор RAG по умолчанию использует GigaChat. [Как создать ключ](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/get-api-key).
 
 ## Команды
 

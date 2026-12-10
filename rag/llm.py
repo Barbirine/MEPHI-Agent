@@ -56,4 +56,3 @@ def complete_chat(
     if not isinstance(text, str) or not text.strip():
         raise GigaChatError('Модель вернула пустой ответ.')
     return text
-
