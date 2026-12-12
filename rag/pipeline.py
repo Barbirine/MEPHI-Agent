@@ -9,7 +9,7 @@ from rag.embeddings import LocalEmbedder
 from rag.llm import Generator, GigaChatGenerator, REFUSAL
 from rag.models import Answer
 from rag.pdf_parser import parse_pdf
-from rag.retriever import Retriever
+from rag.retriever import Retriever, build_retriever
 from rag.vector_store import VectorStore
 
 class Pipeline:
@@ -39,10 +39,8 @@ def build_pipeline(settings: Settings) -> Pipeline:
     else:
         client = ChatProvider(provider, 'RAG')
         model = client.model
-    store = VectorStore(settings.index_path)
-    embedder = LocalEmbedder()
     generator = GigaChatGenerator(client, model)
-    return Pipeline(Retriever(store, embedder, settings.top_k, settings.min_similarity), generator)
+    return Pipeline(build_retriever(settings), generator)
 
 def ingest(settings: Settings) -> int:
     paths = sorted(settings.pdf_dir.rglob('*')) if settings.pdf_dir.exists() else []
