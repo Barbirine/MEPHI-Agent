@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
-from rag.models import Chunk
+from rag.models import Chunk, Hit
+from rag.retrieval_agent import RetrievalAgent
 from rag.vector_store import VectorStore
 from rag.retriever import Retriever
 
@@ -67,3 +68,31 @@ def test_local_search_matches_russian_word_forms(tmp_path):
     results = Retriever(store, embedder, 5, 0.25).retrieve('Что такое теплоёмкость?')
     assert [hit.chunk.document for hit in results] == ['physics.pdf']
     assert Retriever(store, embedder, 5, 0.25).retrieve('Где живут пингвины?') == []
+
+
+def test_retrieval_agent_merges_rankings_and_limits_retries():
+    shared = Chunk('a', 'lecture.pdf', 2, 'Одинаковый текст')
+    other_page = Chunk('b', 'lecture.pdf', 3, shared.text)
+    other_document = Chunk('c', 'reference.pdf', 1, 'Новый фрагмент')
+    calls = []
+
+    class IndexRetriever:
+        def retrieve(self, query):
+            calls.append(query)
+            if query == 'первый запрос':
+                return [Hit(other_page, 0.95), Hit(shared, 0.4)]
+            return [Hit(shared, 0.8), Hit(other_document, 0.7)]
+
+    agent = RetrievalAgent(IndexRetriever())
+    initial = agent.search(' первый запрос ')
+    refined = agent.search('уточнение', previous=initial)
+
+    assert initial.hits == (Hit(other_page, 0.95), Hit(shared, 0.4))
+    assert refined.hits == (Hit(shared, 0.8), Hit(other_page, 0.95), Hit(other_document, 0.7))
+    assert [attempt.query for attempt in refined.attempts] == ['первый запрос', 'уточнение']
+    assert refined.attempts[0].hits == initial.hits
+    assert refined.attempts[1].hits == (Hit(shared, 0.8), Hit(other_document, 0.7))
+    with pytest.raises(ValueError, match='лимит повторных поисков'):
+        agent.search('лишний повтор', previous=refined)
+    assert calls == ['первый запрос', 'уточнение']
+    assert len(agent.search('новый вопрос').attempts) == 1

@@ -73,6 +73,9 @@ def test_planner_only_sees_question_and_retrieved_text():
     retrieval = PlannedRetriever(Base(), Planner())
     assert retrieval.retrieve('q') == [a,b]
     assert retrieval.trace['queries'] == ['expanded']
+    assert retrieval.trace['attempts'] == [
+        {'query': 'q', 'chunk_ids': ['a']}, {'query': 'expanded', 'chunk_ids': ['b', 'a']},
+    ]
 
 
 def test_deepseek_and_ollama_contract(monkeypatch):

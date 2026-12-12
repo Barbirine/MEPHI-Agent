@@ -1,5 +1,6 @@
 import logging
-from rag.embeddings import Embedder
+from config import Settings
+from rag.embeddings import Embedder, LocalEmbedder
 from rag.models import Hit
 from rag.vector_store import VectorStore
 
@@ -20,3 +21,8 @@ class Retriever:
                                  self.top_k, self.threshold)
         logging.getLogger(__name__).info('Найдено %s фрагментов', len(hits))
         return hits
+
+
+def build_retriever(settings: Settings) -> Retriever:
+    return Retriever(VectorStore(settings.index_path), LocalEmbedder(),
+                     settings.top_k, settings.min_similarity)
