@@ -135,6 +135,23 @@ def test_generation_length_and_no_context():
     with pytest.raises(GigaChatError,match='обрезан'):
         generator.generate('q',[HIT])
 
+@pytest.mark.parametrize('key', ['test-key-Пример', 'abc\u200bdef', 'abc\ndef', 'abc def'])
+def test_invalid_key_is_rejected_without_disclosure(key):
+    with pytest.raises(ValueError, match='Authorization key') as error:
+        GigaChatClient(key)
+    assert key not in str(error.value)
+
+
+def test_encoding_failure_identifies_request_stage_without_secrets(caplog):
+    def handler(request):
+        'служебный текст'.encode('ascii')
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        with pytest.raises(GigaChatError, match='авторизация.*ascii') as error:
+            GigaChatClient('private-test-key', http_client=http).post('chat/completions', {})
+    assert 'private-test-key' not in str(error.value) + caplog.text
+
+
 def test_tls_bundle_and_missing_key():
     from config import Settings
     client = GigaChatClient('test',ca_bundle_file=Settings.load().ca_bundle_file)

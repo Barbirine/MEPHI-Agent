@@ -1,5 +1,7 @@
 import os
 import logging
+from dataclasses import replace
+
 import streamlit as st
 from config import Settings
 from rag.models import Hit
@@ -28,9 +30,17 @@ provider = os.getenv('RAG_PROVIDER', 'gigachat')
 st.caption(f'Вопросы по вашим PDF · {provider} · источники с номерами страниц')
 mode = st.radio('Режим', ('Ответ с источниками', 'Поиск фрагментов'), horizontal=True)
 search_only = mode == 'Поиск фрагментов'
-if not search_only and provider == 'gigachat' and not settings.credentials:
-    st.info('Добавьте Authorization key в GIGACHAT_CREDENTIALS в файле .env. '
-            'Загрузка, индексация и поиск фрагментов работают без ключа.')
+if provider == 'gigachat':
+    key = st.text_input(
+        'Ключ GigaChat',
+        type='password',
+        placeholder='Вставьте Authorization key',
+        help='Ключ действует в текущем сеансе. Для поиска фрагментов он не нужен.',
+    ).strip()
+    if key:
+        settings = replace(settings, credentials=key)
+    elif settings.credentials:
+        st.caption('Используется ключ из настроек. Чтобы заменить его на время сеанса, заполните поле.')
 with st.sidebar:
     st.header('Учебные материалы')
     uploads = st.file_uploader('Загрузите методички PDF', type=['pdf'], accept_multiple_files=True)
@@ -100,6 +110,8 @@ else:
         try:
             if not question.strip():
                 raise ValueError('Введите вопрос')
+            if provider == 'gigachat' and not settings.credentials:
+                raise ValueError('Введите ключ GigaChat над вопросом или задайте GIGACHAT_CREDENTIALS в .env.')
             with st.spinner('Ищем фрагменты и готовим ответ…'):
                 answer = build_pipeline(settings).ask(question)
             st.markdown(answer.text)

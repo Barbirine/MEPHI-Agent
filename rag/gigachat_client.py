@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 import ssl
 import time
+import traceback
 from typing import Any
 from uuid import uuid4
 import certifi
@@ -24,9 +25,13 @@ class GigaChatClient:
                  auth_url: str = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth',
                  ca_bundle_file: Path | None = None, timeout: float = 60,
                  http_client: httpx.Client | None = None) -> None:
-        if not credentials.strip():
+        credentials = credentials.strip().removeprefix('Basic ').strip()
+        if not credentials:
             raise ValueError('Заполните GIGACHAT_CREDENTIALS в .env: нужен Authorization key.')
-        self._credentials = credentials.strip().removeprefix('Basic ').strip()
+        if not credentials.isascii() or not credentials.isprintable() or ' ' in credentials:
+            raise ValueError('В ключе GigaChat есть пробелы, кириллица или специальные символы. '
+                             'Скопируйте только значение Authorization key одной строкой.')
+        self._credentials = credentials
         self.scope = scope
         self.base_url = base_url.rstrip('/')
         self.auth_url = auth_url
@@ -47,12 +52,20 @@ class GigaChatClient:
         return context
 
     def _send(self, url: str, **kwargs: Any) -> httpx.Response:
-        manager = (nullcontext(self._http_client) if self._http_client is not None else
-                   httpx.Client(verify=self._ssl_context(), timeout=self.timeout,
-                                follow_redirects=False))
         try:
+            manager = (nullcontext(self._http_client) if self._http_client is not None else
+                       httpx.Client(verify=self._ssl_context(), timeout=self.timeout,
+                                    follow_redirects=False))
             with manager as client:
                 return client.post(url, **kwargs)
+        except UnicodeEncodeError as exc:
+            stage = 'авторизация' if url == self.auth_url else 'запрос к модели'
+            frame = traceback.extract_tb(exc.__traceback__)[-1]
+            location = f'{Path(frame.filename).name}:{frame.lineno}'
+            log.warning('GigaChat %s: %s, %s', stage, exc.encoding, location)
+            raise GigaChatError(
+                f'GigaChat, {stage}. Ошибка кодировки {exc.encoding} ({location}).'
+            ) from None
         except httpx.TimeoutException as exc:
             raise GigaChatError('GigaChat не ответил вовремя. Запрос мог быть обработан; '
                                 'автоматического повтора нет.') from exc
@@ -102,6 +115,8 @@ class GigaChatClient:
         expires = payload.get('expires_at')
         if not isinstance(token, str) or not token or not isinstance(expires, (int, float)):
             raise GigaChatError('В ответе авторизации нет токена или срока действия.')
+        if not token.isascii() or not token.isprintable() or ' ' in token:
+            raise GigaChatError('GigaChat вернул токен в неверном формате. Повторите авторизацию.')
         # GigaChat normally returns milliseconds since Unix epoch.
         expiry = expires / 1000 if expires > 100_000_000_000 else float(expires)
         if not time.time() < expiry:

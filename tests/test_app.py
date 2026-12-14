@@ -42,6 +42,7 @@ def test_upload_index_question_flow_with_mock_http(tmp_path, monkeypatch):
     def handler(request):
         requests.append(request.url.path)
         if request.url.path.endswith('/oauth'):
+            assert request.headers['Authorization'] == 'Basic unit-test-only'
             return httpx.Response(200,json={'access_token':'test-token',
                                            'expires_at':int((time.time()+1800)*1000)})
         assert request.url.path.endswith('/chat/completions')
@@ -59,7 +60,9 @@ def test_upload_index_question_flow_with_mock_http(tmp_path, monkeypatch):
         assert not app.error
         assert (tmp_path/'index.sqlite').is_file()
         assert requests == []  # Indexing works without a key or network.
-        monkeypatch.setenv('GIGACHAT_CREDENTIALS', 'unit-test-only')
+        app.text_input[0].set_value('  unit-test-only  ').run()
+        app.radio[0].set_value('Поиск фрагментов').run()
+        app.radio[0].set_value('Ответ с источниками').run()
         app.text_area[0].set_value('Что такое lum?')
         next(b for b in app.button if b.label == 'Найти ответ').click().run()
         assert not app.exception
@@ -67,6 +70,9 @@ def test_upload_index_question_flow_with_mock_http(tmp_path, monkeypatch):
         assert any('едининица' in m.value or 'единица' in m.value for m in app.markdown)
         assert 'lecture.pdf' in app.expander[0].label
         assert 'PDF-страница 1' in app.expander[0].label
+        app.text_input[0].set_value('').run()
+        next(b for b in app.button if b.label == 'Найти ответ').click().run()
+        assert 'Введите ключ GigaChat' in app.error[0].value
     assert requests == ['/api/v2/oauth', '/v1/chat/completions']
 
 
