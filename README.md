@@ -139,7 +139,7 @@ GIGACHAT_SCOPE=GIGACHAT_API_PERS
 |---|---|---|
 | GIGACHAT_CREDENTIALS | пусто | Authorization key для ответов |
 | GIGACHAT_SCOPE | GIGACHAT_API_PERS | Scope из проекта GigaChat |
-| GIGACHAT_MODEL | GigaChat | Модель генерации |
+| GIGACHAT_MODEL | GigaChat-2 | Модель генерации, планирования поиска и оценки |
 | GIGACHAT_BASE_URL | https://api.giga.chat/v1 | Базовый URL REST API |
 | GIGACHAT_AUTH_URL | https://ngw.devices.sberbank.ru:9443/api/v2/oauth | Получение токена |
 | GIGACHAT_CA_BUNDLE_FILE | certs/russian_trusted_root_ca.pem | Дополнительный доверенный сертификат |

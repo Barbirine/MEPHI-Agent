@@ -15,7 +15,7 @@ result = agent.evaluate(answer, reference, pages)
 
 В `reference` нужны ключи `question`, `expected_answer` и `reference_facts`. В `pages` ключом служит пара из имени документа и номера физической страницы с единицы. В результате `scores` содержит четыре метрики, `judgments` — основания оценок, `citations` — проверки ссылок, `errors` — ошибки отдельных проверок. Неопределённая метрика имеет значение `None`.
 
-Для оценщика Yandex AI Studio задайте `JUDGE_PROVIDER=yandex`, `YANDEX_API_KEY` и `YANDEX_FOLDER_ID` в локальном `.env`. Модель судьи можно указать через `JUDGE_MODEL`. Для парного бенчмарка с таким судьёй задайте отдельно `PLANNER_PROVIDER` и при необходимости `PLANNER_MODEL`. Генератор RAG по умолчанию использует GigaChat. [Как создать ключ](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/get-api-key).
+Генератор, планировщик поиска и оценщик используют один ключ `GIGACHAT_CREDENTIALS` и одну модель `GIGACHAT_MODEL` из `.env`. По умолчанию используется `GigaChat-2`. В парном бенчмарке эти роли используют общий клиент GigaChat. [Как создать ключ](https://developers.sber.ru/docs/ru/gigachat/quickstart/ind-create-project).
 
 ## Команды
 
@@ -51,7 +51,7 @@ python -m pytest -q
 
 ## Интеграция Verification Agent
 
-Создайте `VerificationAgent(GigaChatVerifier(client))` с клиентом GigaChat команды.
+Создайте `VerificationAgent(GigaChatVerifier(client, settings.chat_model))` с клиентом GigaChat команды.
 До генерации вызовите `check_context(question, search_result.hits)`. При решении
 `search` передайте `result.query` в повторный поиск вместе с предыдущим
 `SearchResult`. Общий сценарий определяет, что делать при исчерпании лимита поиска.

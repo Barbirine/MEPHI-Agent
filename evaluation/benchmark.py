@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from dataclasses import replace
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 from statistics import mean
 
@@ -15,7 +14,7 @@ from evaluation.agentic import PlannedRetriever
 from evaluation.evaluate import load_dataset
 from evaluation.judge import EvaluationAgent
 from evaluation.metrics import score
-from rag.chat_provider import ChatProvider
+from rag.chat_provider import GigaChatStructured
 from rag.llm import REFUSAL
 from rag.pdf_parser import parse_pdf
 from rag.pipeline import build_pipeline, Pipeline, ingest
@@ -159,7 +158,6 @@ def write_report(folder):
 
 class RecordedChat:
     """Keep actual model replies, including malformed output, for later review."""
-    structured = ChatProvider.structured
 
     def __init__(self, client, role, cache=False):
         self.client, self.role = client, role
@@ -190,28 +188,29 @@ class RecordedChat:
 def run_benchmark(dataset, folder, pdf_dir=None):
     settings = Settings.load()
     rows = load_dataset(dataset)
-    provider = os.getenv('JUDGE_PROVIDER')
-    if not provider:
-        raise ValueError('Для замеров укажите JUDGE_PROVIDER')
-    judge = ChatProvider(provider, 'JUDGE')
-    planner_provider = os.getenv('PLANNER_PROVIDER', '').strip()
-    if not planner_provider and provider == 'yandex':
-        raise ValueError('Для парного бенчмарка задайте PLANNER_PROVIDER отдельно от судьи Yandex')
-    planner = ChatProvider(planner_provider or judge.name, 'PLANNER')
-    folder.mkdir(parents=True, exist_ok=False)
-    if pdf_dir is None:
-        from scripts.make_demo import create_demo
+    use_demo = pdf_dir is None
+    if use_demo:
         pdf_dir = folder/'pdfs'
+    settings = replace(settings, pdf_dir=pdf_dir, index_path=folder/'index.sqlite')
+    base = build_pipeline(settings)
+    client = base.generator.client
+    model = settings.chat_model
+    folder.mkdir(parents=True, exist_ok=False)
+    if use_demo:
+        from scripts.make_demo import create_demo
         create_demo(pdf_dir)
     pages, hashes = load_corpus(pdf_dir, rows)
-    settings = replace(settings, pdf_dir=pdf_dir, index_path=folder/'index.sqlite')
     ingest(settings)
-    base = build_pipeline(settings)
-    planned = PlannedRetriever(base.retriever, planner)
+    judge_log = RecordedChat(client, 'judge', cache=True)
+    planner_log = RecordedChat(client, 'planner')
+    generator_log = RecordedChat(client, 'generator')
+    evaluator = EvaluationAgent(GigaChatStructured(judge_log, model))
+    planned = PlannedRetriever(base.retriever, GigaChatStructured(planner_log, model))
+    base.generator.client = generator_log
     pipelines = {'baseline':base, 'agentic':Pipeline(planned, base.generator)}
-    run = {'description': f'Генератор {base.generator.model}, планировщик {planner.model}, судья {judge.model}. Корпус: {", ".join(hashes)}.',
+    run = {'description': f'Генератор, планировщик и судья используют {model}. Корпус: {", ".join(hashes)}.',
            'dataset_sha256':sha256(dataset.read_bytes()).hexdigest(), 'pdf_sha256':hashes,
-           'providers':{'generator': os.getenv('RAG_PROVIDER','gigachat'), 'judge':judge.name, 'planner':planner.name},
+           'providers':{'generator':'gigachat', 'judge':'gigachat', 'planner':'gigachat'},
            'top_k':settings.top_k, 'threshold':settings.min_similarity,
            'chunk_size':settings.chunk_size, 'overlap':settings.chunk_overlap,
            'records':[]}
@@ -219,12 +218,6 @@ def run_benchmark(dataset, folder, pdf_dir=None):
     run['python'] = platform.python_version()
     run['source_sha256'] = {str(p):sha256(p.read_bytes()).hexdigest()
                             for path in ('evaluation', 'rag') for p in sorted(Path(path).glob('*.py'))}
-    judge_log = RecordedChat(judge, 'judge', cache=True)
-    evaluator = EvaluationAgent(judge_log)
-    planner_log = RecordedChat(planner, 'planner')
-    generator_log = RecordedChat(base.generator.client, 'generator')
-    planned.chat = planner_log
-    base.generator.client = generator_log
     for i, row in enumerate(rows,1):
         for mode, pipeline in pipelines.items():
             r = {'id':f'Q{i:02}', 'reference':row, 'mode':mode}

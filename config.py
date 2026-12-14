@@ -35,7 +35,7 @@ class Settings:
         ca_path = os.getenv('GIGACHAT_CA_BUNDLE_FILE', 'certs/russian_trusted_root_ca.pem').strip()
         value = cls(
             credentials=os.getenv('GIGACHAT_CREDENTIALS', '').strip(),
-            chat_model=os.getenv('GIGACHAT_MODEL', 'GigaChat'),
+            chat_model=os.getenv('GIGACHAT_MODEL', 'GigaChat-2').strip() or 'GigaChat-2',
             pdf_dir=ROOT / os.getenv('PDF_DIR', 'data/pdfs'),
             index_path=ROOT / os.getenv('INDEX_PATH', 'data/index.sqlite'),
             chunk_size=int(os.getenv('CHUNK_SIZE', '1000')),

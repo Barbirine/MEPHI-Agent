@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from rag.answer_agent import AnswerDraft
-from rag.chat_provider import ChatProvider
-from rag.gigachat_client import GigaChatClient
+from rag.chat_provider import GigaChatStructured as GigaChatVerifier
 from rag.models import Hit
 
 
@@ -25,21 +24,6 @@ class VerificationResult:
     decision: Literal['answer', 'search', 'revise']
     issues: tuple[VerificationIssue, ...] = ()
     query: str | None = None
-
-
-class GigaChatVerifier:
-    """Request JSON in the prompt using the team's GigaChat client."""
-
-    structured = ChatProvider.structured
-
-    def __init__(self, client: GigaChatClient, model: str = 'GigaChat-2') -> None:
-        self.client, self.model = client, model
-
-    def post(self, path, payload):
-        return self.client.post(path, {
-            'model': self.model, 'messages': payload['messages'],
-            'max_tokens': 1800, 'stream': False,
-        })
 
 
 _RESULT_FORMAT = (

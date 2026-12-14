@@ -35,8 +35,9 @@ class AnswerDraft:
 
 
 class AnswerAgent:
-    def __init__(self, client: GigaChatClient) -> None:
+    def __init__(self, client: GigaChatClient, model: str = 'GigaChat-2') -> None:
         self.client = client
+        self.model = model
 
     def draft(
         self,
@@ -79,7 +80,7 @@ class AnswerAgent:
             for number, hit in sources.items()
         ]
         text = complete_chat(
-            self.client, 'GigaChat-2', _DRAFT_INSTRUCTION, question, context,
+            self.client, self.model, _DRAFT_INSTRUCTION, question, context,
         ).strip()
         if text == REFUSAL:
             return AnswerDraft(text, [], sources, numbers)

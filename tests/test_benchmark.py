@@ -78,26 +78,6 @@ def test_planner_only_sees_question_and_retrieved_text():
     ]
 
 
-def test_deepseek_and_ollama_contract(monkeypatch):
-    import httpx
-    from rag.chat_provider import ChatProvider
-    sent = []
-    def post(url, **kw):
-        sent.append((url, kw))
-        return httpx.Response(200, request=httpx.Request('POST',url),
-                              json={'choices':[{'message':{'content':'{"items":[]}'},'finish_reason':'stop'}]})
-    monkeypatch.setattr(httpx, 'post', post)
-    monkeypatch.setenv('DEEPSEEK_API_KEY','test-only')
-    monkeypatch.setenv('JUDGE_MODEL', 'test-model')
-    for provider in ['deepseek','ollama']:
-        assert ChatProvider(provider,'JUDGE').structured('Верни JSON',{}) == {'items':[]}
-    assert sent[0][0] == 'https://api.deepseek.com/chat/completions'
-    assert sent[0][1]['headers']['Authorization'] == 'Bearer test-only'
-    assert sent[0][1]['json']['response_format'] == {'type':'json_object'}
-    assert sent[1][0].startswith('http://127.0.0.1:11434/')
-    assert not sent[1][1]['headers']
-
-
 def test_empty_retrieval_accounted_without_judge_calls():
     from rag.llm import REFUSAL
     r = dict(reference=dict(question='Q', expected_answer='A', reference_facts=['A']),
@@ -110,33 +90,69 @@ def test_empty_retrieval_accounted_without_judge_calls():
 def test_full_benchmark_and_offline_report(tmp_path, monkeypatch):
     import csv
     import json
+    import time
+    import httpx
+    import rag.pipeline as pipeline_module
     from evaluation import benchmark
-    from rag.chat_provider import ChatProvider
-    from rag.llm import REFUSAL
+    from rag.gigachat_client import GigaChatClient
 
-    def fake_post(self, path, payload):
+    auth_calls = []
+
+    def handler(request):
+        if request.url.path.endswith('/oauth'):
+            assert request.headers['Authorization'] == 'Basic test-key'
+            auth_calls.append(request)
+            return httpx.Response(200, json={
+                'access_token': 'shared-token',
+                'expires_at': int((time.time() + 1800) * 1000),
+            })
+
+        assert request.url.path.endswith('/chat/completions')
+        assert request.headers['Authorization'] == 'Bearer shared-token'
+        payload = json.loads(request.content)
+        assert payload['model'] == 'GigaChat-2'
         data = json.loads(payload['messages'][1]['content'])
-        if 'found' in data:
-            reply = {'queries':[]}
-        elif 'sources' in data:
-            reply = REFUSAL
-        elif 'facts' in data:
-            reply = {'items':[{'item':i,'reason':'тест','label':0} for i in data['facts']]}
-        else:
-            reply = {'items':[{'item':i,'reason':'тест','label':0} for i in data['contexts']]}
-        text = reply if isinstance(reply,str) else json.dumps(reply)
-        return {'choices':[{'finish_reason':'stop','message':{'content':text}}]}
 
-    for var in ['RAG_PROVIDER','JUDGE_PROVIDER','PLANNER_PROVIDER']:
-        monkeypatch.setenv(var,'ollama')
-        monkeypatch.setenv(var.replace('PROVIDER', 'MODEL'), 'test-model')
-    monkeypatch.setattr(ChatProvider,'post',fake_post)
+        def items(keys):
+            return {'items': [{'item': key, 'reason': 'тест', 'label': 1} for key in keys]}
+
+        if 'found' in data:
+            reply = {'queries': []}
+        elif 'sources' in data:
+            reply = 'Факт из источника [1].'
+        elif 'facts' in data:
+            reply = items(data['facts'])
+        elif 'page_text' in data:
+            reply = items(['1'])
+        elif 'answer' in data:
+            reply = items(['Утверждение'])
+        else:
+            reply = items(data['contexts'])
+        text = reply if isinstance(reply, str) else json.dumps(reply)
+        return httpx.Response(200, json={
+            'choices': [{'finish_reason': 'stop', 'message': {'content': text}}],
+        })
+
+    monkeypatch.setenv('GIGACHAT_CREDENTIALS', 'test-key')
+    monkeypatch.setenv('GIGACHAT_MODEL', 'GigaChat-2')
+    for variable in ['RAG_PROVIDER', 'JUDGE_PROVIDER', 'PLANNER_PROVIDER']:
+        monkeypatch.setenv(variable, 'yandex')  # Legacy local settings are ignored.
     folder = tmp_path/'run'
-    benchmark.run_benchmark(ROOT/'data/qa_benchmark.json',folder)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        monkeypatch.setattr(pipeline_module, 'GigaChatClient',
+                            lambda **kwargs: GigaChatClient(**kwargs, http_client=http))
+        benchmark.run_benchmark(ROOT/'data/qa_benchmark.json', folder)
+    assert len(auth_calls) == 1
     saved = json.loads((folder/'run.json').read_text())
     assert len(saved['records']) == 24
     assert not any(r.get('error') or r['errors'] for r in saved['records'])
-    assert any(r['model_calls'] for r in saved['records'])
+    assert saved['providers'] == {
+        'generator': 'gigachat', 'planner': 'gigachat', 'judge': 'gigachat',
+    }
+    assert {call['role'] for r in saved['records'] for call in r['model_calls']} == {
+        'generator', 'planner', 'judge',
+    }
+    assert any(all(value == 1 for value in r['scores'].values()) for r in saved['records'])
     summary = (folder/'summary.json').read_bytes()
     sheet = folder/'manual_review.csv'
     with sheet.open(encoding='utf-8-sig') as f:

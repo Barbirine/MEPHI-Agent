@@ -1,6 +1,4 @@
-import os
 import logging
-from rag.chat_provider import ChatProvider
 import re
 from rag.gigachat_client import GigaChatClient
 from config import Settings
@@ -29,17 +27,11 @@ class Pipeline:
         return Answer(text, hits, ids)
 
 def build_pipeline(settings: Settings) -> Pipeline:
-    provider = os.getenv('RAG_PROVIDER', 'gigachat')
-    if provider == 'gigachat':
-        client = GigaChatClient(
-            credentials=settings.credentials, scope=settings.scope,
-            base_url=settings.base_url, auth_url=settings.auth_url,
-            ca_bundle_file=settings.ca_bundle_file, timeout=settings.timeout)
-        model = settings.chat_model
-    else:
-        client = ChatProvider(provider, 'RAG')
-        model = client.model
-    generator = GigaChatGenerator(client, model)
+    client = GigaChatClient(
+        credentials=settings.credentials, scope=settings.scope,
+        base_url=settings.base_url, auth_url=settings.auth_url,
+        ca_bundle_file=settings.ca_bundle_file, timeout=settings.timeout)
+    generator = GigaChatGenerator(client, settings.chat_model)
     return Pipeline(build_retriever(settings), generator)
 
 def ingest(settings: Settings) -> int:

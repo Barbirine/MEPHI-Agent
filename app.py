@@ -1,4 +1,3 @@
-import os
 import logging
 import streamlit as st
 from config import Settings
@@ -24,11 +23,10 @@ try:
 except ValueError as exc:
     st.error(str(exc))
     st.stop()
-provider = os.getenv('RAG_PROVIDER', 'gigachat')
-st.caption(f'Вопросы по вашим PDF · {provider} · источники с номерами страниц')
+st.caption('Вопросы по вашим PDF · GigaChat · источники с номерами страниц')
 mode = st.radio('Режим', ('Ответ с источниками', 'Поиск фрагментов'), horizontal=True)
 search_only = mode == 'Поиск фрагментов'
-if not search_only and provider == 'gigachat' and not settings.credentials:
+if not search_only and not settings.credentials:
     st.info('Добавьте Authorization key в GIGACHAT_CREDENTIALS в файле .env. '
             'Загрузка, индексация и поиск фрагментов работают без ключа.')
 with st.sidebar:
@@ -50,7 +48,7 @@ with st.sidebar:
             st.info('Для поиска по сохранённым файлам нажмите «Индексировать PDF».')
     st.caption('Индексация и поиск выполняются локально.')
     if not search_only:
-        st.caption(f'Для ответа вопрос и найденные фрагменты получает модель {provider}.')
+        st.caption('Для ответа вопрос и найденные фрагменты получает GigaChat.')
     if st.button('Индексировать PDF', help='Пересоздаёт индекс на этом компьютере.'):
         try:
             with st.spinner('Индексируем PDF локально…'):
