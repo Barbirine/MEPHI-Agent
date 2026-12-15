@@ -10,9 +10,11 @@ from rag.pdf_parser import parse_pdf
 from rag.retriever import Retriever, build_retriever
 from rag.vector_store import VectorStore
 
+
 class Pipeline:
     def __init__(self, retriever: Retriever, generator: Generator) -> None:
         self.retriever, self.generator = retriever, generator
+
 
     def ask(self, question: str) -> Answer:
         hits = self.retriever.retrieve(question)
@@ -26,6 +28,7 @@ class Pipeline:
             raise ValueError('Модель не указала источники; повторите вопрос')
         return Answer(text, hits, ids)
 
+
 def build_pipeline(settings: Settings) -> Pipeline:
     client = GigaChatClient(
         credentials=settings.credentials, scope=settings.scope,
@@ -33,6 +36,7 @@ def build_pipeline(settings: Settings) -> Pipeline:
         ca_bundle_file=settings.ca_bundle_file, timeout=settings.timeout)
     generator = GigaChatGenerator(client, settings.chat_model)
     return Pipeline(build_retriever(settings), generator)
+
 
 def ingest(settings: Settings) -> int:
     paths = sorted(settings.pdf_dir.rglob('*')) if settings.pdf_dir.exists() else []
@@ -48,3 +52,19 @@ def ingest(settings: Settings) -> int:
     store.replace(chunks, embedder.embed([c.text for c in chunks]), embedder.model)
     logging.getLogger(__name__).info('Индекс обновлён: %s фрагментов', len(chunks))
     return len(chunks)
+
+
+
+def build_revision_pipeline(settings: Settings):
+    from rag.answer_agent import AnswerAgent
+    from rag.revision_agent import AnswerRevisionAgent
+    from rag.revision_pipeline import RevisionPipeline
+    from rag.verification_agent import GigaChatVerifier, VerificationAgent
+
+    baseline = build_pipeline(settings)
+    generator = baseline.generator
+    structured = GigaChatVerifier(generator.client, generator.model)
+    return RevisionPipeline(
+        baseline.retriever, AnswerAgent(generator.client),
+        VerificationAgent(structured), AnswerRevisionAgent(structured),
+    )
